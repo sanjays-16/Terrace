@@ -1,18 +1,31 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { Debate } from "@/lib/types";
+import { useAuth } from "./AuthProvider";
 import { TranslatableText } from "./TranslatableText";
 
 const LEAGUES = ["All", "Premier League", "Bundesliga", "La Liga", "Serie A"];
 
 export function DebateFeed({ initial }: { initial: Debate[] }) {
   const t = useTranslations("Home");
+  const ta = useTranslations("Auth");
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const [league, setLeague] = useState("All");
   const [debates, setDebates] = useState(initial);
-  const [voted, setVoted] = useState<Record<number, "a" | "b">>({});
+  const [busy, setBusy] = useState<number | null>(null);
+
+  // The server render can't see your session, so fetch again once we know who you are (shows your votes).
+  useEffect(() => {
+    if (loading) return;
+    api.debates(league).then(setDebates).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, loading]);
 
   const pick = async (l: string) => {
     setLeague(l);
@@ -24,15 +37,24 @@ export function DebateFeed({ initial }: { initial: Debate[] }) {
   };
 
   const vote = async (d: Debate, side: "a" | "b") => {
-    if (voted[d.id]) return;
-    setVoted((v) => ({ ...v, [d.id]: side }));
-    // Optimistic: move the bar now, then reconcile with the server's count.
-    setDebates((ds) => ds.map((x) => (x.id === d.id ? { ...x, [side === "a" ? "votes_a" : "votes_b"]: (side === "a" ? x.votes_a : x.votes_b) + 1 } : x)));
+    if (!user) return router.push({ pathname: "/login", query: { next: pathname } });
+    if (d.my_vote === side || busy === d.id) return;
+    // Optimistic: move the bar now (switching sides moves one vote across), then take the server's numbers.
+    const optimistic: Debate = {
+      ...d,
+      my_vote: side,
+      votes_a: d.votes_a + (side === "a" ? 1 : 0) - (d.my_vote === "a" ? 1 : 0),
+      votes_b: d.votes_b + (side === "b" ? 1 : 0) - (d.my_vote === "b" ? 1 : 0),
+    };
+    setDebates((ds) => ds.map((x) => (x.id === d.id ? optimistic : x)));
+    setBusy(d.id);
     try {
       const fresh = await api.vote(d.id, side);
       setDebates((ds) => ds.map((x) => (x.id === d.id ? fresh : x)));
     } catch {
-      /* keep optimistic value; a later refresh corrects it */
+      setDebates((ds) => ds.map((x) => (x.id === d.id ? d : x))); // roll back
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -79,10 +101,11 @@ export function DebateFeed({ initial }: { initial: Debate[] }) {
                 <button
                   key={side}
                   onClick={() => vote(d, side)}
-                  disabled={!!voted[d.id]}
-                  className={`flex flex-[1_1_200px] justify-between rounded-[14px] border px-4 py-3.5 text-left text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-default ${
+                  aria-pressed={d.my_vote === side}
+                  title={user ? undefined : ta("voteNeedsLogin")}
+                  className={`flex flex-[1_1_200px] justify-between rounded-[14px] border px-4 py-3.5 text-left text-[15px] font-semibold transition active:scale-[0.98] ${
                     side === "a" ? "border-home bg-home/10" : "border-away bg-away/10"
-                  } ${voted[d.id] === side ? "ring-2 ring-lime" : ""}`}
+                  } ${d.my_vote === side ? "ring-2 ring-lime" : ""}`}
                 >
                   <span>{side === "a" ? d.side_a : d.side_b}</span>
                   <span className={side === "a" ? "text-home-hi" : "text-away-hi"}>{side === "a" ? a : 100 - a}%</span>

@@ -6,9 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..deps import get_bus, get_db
-from ..models import Comment, Match
+from ..models import Comment, Match, User
 from ..realtime import Broadcaster
 from ..schemas import CommentIn, CommentOut, MatchOut, MoodBucket
+from ..security import current_user
 from ..services import sentiment, statbot
 from ..services.ingestion import LIVE_CHANNEL, match_channel
 
@@ -44,12 +45,12 @@ async def list_comments(match_id: str, limit: int = 50, db: AsyncSession = Depen
 
 @router.post("/api/matches/{match_id}/comments", response_model=CommentOut, status_code=201)
 async def post_comment(match_id: str, body: CommentIn, db: AsyncSession = Depends(get_db),
-                       bus: Broadcaster = Depends(get_bus)):
+                       bus: Broadcaster = Depends(get_bus), user: User = Depends(current_user)):
     match = await db.get(Match, match_id)
     if not match:
         raise HTTPException(404, "Match not found")
 
-    comment = Comment(match_id=match_id, author=body.author.strip(), text=body.text.strip(),
+    comment = Comment(match_id=match_id, user_id=user.id, author=user.username, text=body.text.strip(),
                       lang=body.lang, sentiment=sentiment.score(body.text), match_minute=match.minute)
     db.add(comment)
     await db.commit()

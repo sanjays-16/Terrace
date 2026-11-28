@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class MatchEvent(BaseModel):
@@ -54,7 +54,6 @@ class MatchOut(BaseModel):
 
 
 class CommentIn(BaseModel):
-    author: str = Field(min_length=1, max_length=40)
     text: str = Field(min_length=1, max_length=1000)
     lang: str = Field(default="en", max_length=8)
 
@@ -94,6 +93,7 @@ class DebateOut(BaseModel):
     replies: int
     bot_note: str | None
     lang: str
+    my_vote: Literal["a", "b"] | None = None
 
 
 class VoteIn(BaseModel):
@@ -111,3 +111,23 @@ class TranslateOut(BaseModel):
     target: str
     provider: str
     cached: bool
+
+
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=24, pattern=r"^[A-Za-z0-9_]+$")
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginIn(BaseModel):
+    login: str = Field(min_length=3, max_length=254, description="Username or email")
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    email: str
+    created_at: datetime

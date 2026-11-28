@@ -1,15 +1,8 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-
-export function Logo() {
-  return (
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-      <circle cx="15" cy="15" r="13" fill="none" stroke="#c8f03c" strokeWidth="2.5" />
-      <path d="M15 6 L22 11 L19 20 L11 20 L8 11 Z" fill="#c8f03c" />
-    </svg>
-  );
-}
+import { Logo } from "./Logo";
+import { UserMenu } from "./UserMenu";
 
 export function Header() {
   const t = useTranslations("Nav");
@@ -47,9 +40,7 @@ export function Header() {
           className="w-[260px] max-w-full rounded-full border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted"
         />
         <LanguageSwitcher />
-        <button className="rounded-full bg-lime px-4 py-2.5 text-sm font-bold text-ground transition-transform hover:scale-[1.03] active:scale-95">
-          {t("startDebate")}
-        </button>
+        <UserMenu />
       </div>
     </header>
   );

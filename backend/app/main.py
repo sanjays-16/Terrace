@@ -5,17 +5,19 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
-from .config import Settings, get_settings
+from .config import DEV_JWT_SECRET, Settings, get_settings
 from .db import Database
 from .providers import make_provider
 from .realtime import make_broadcaster
-from .routers import debates, matches, translate
+from .routers import auth, debates, matches, translate
 from .seed import seed
 from .services import ingestion
 from .services.translation import make_translator
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("terrace")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -23,6 +25,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if settings.jwt_secret == DEV_JWT_SECRET:
+            log.warning("JWT_SECRET is the development default. Set a long random value before deploying.")
         app.state.settings = settings
         app.state.db = Database(settings.database_url)
         app.state.bus = make_broadcaster(settings.redis_url)
@@ -60,6 +64,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok", "provider": app.state.provider.name,
                 "realtime": "redis" if settings.redis_url else "in-memory"}
 
+    @app.get("/", include_in_schema=False)
+    async def root():
+        return RedirectResponse("/docs")
+
+    app.include_router(auth.router)
     app.include_router(matches.router)
     app.include_router(debates.router)
     app.include_router(translate.router)

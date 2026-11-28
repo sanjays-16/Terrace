@@ -4,6 +4,9 @@ from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-before-deploying"
+
+
 class Settings(BaseSettings):
     """All configuration comes from environment variables (or a .env file)."""
 
@@ -28,6 +31,12 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.openai.com/v1"  # any OpenAI-compatible endpoint
     llm_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"
+
+    # Accounts / sessions
+    jwt_secret: str = DEV_JWT_SECRET  # set a long random value in production
+    session_cookie: str = "terrace_session"
+    session_days: int = 14
+    cookie_secure: bool = False  # True when served over HTTPS
 
     default_locale: str = "en"
     supported_locales: list[str] = ["en", "de", "es", "fr"]

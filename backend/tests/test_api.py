@@ -24,11 +24,54 @@ def test_health_and_live_matches(client):
     assert abs(sum(m["win_prob"].values()) - 1) < 1e-3
 
 
-def test_vote_is_counted(client):
+def signup(client, name="sanjay", email=None, password="supersecret1"):
+    r = client.post("/api/auth/register",
+                    json={"username": name, "email": email or f"{name}@example.com", "password": password})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_register_login_logout(client):
+    assert client.get("/api/auth/me").status_code == 401
+    user = signup(client)
+    assert user["username"] == "sanjay" and "password" not in str(user)
+    assert client.get("/api/auth/me").json()["username"] == "sanjay"  # cookie set on sign-up
+
+    dup = client.post("/api/auth/register", json={"username": "SANJAY", "email": "x@example.com", "password": "supersecret1"})
+    assert dup.status_code == 409 and dup.json()["detail"]["field"] == "username"
+    dup = client.post("/api/auth/register", json={"username": "other", "email": "Sanjay@Example.com", "password": "supersecret1"})
+    assert dup.status_code == 409 and dup.json()["detail"]["field"] == "email"
+    assert client.post("/api/auth/register", json={"username": "a b", "email": "q@example.com", "password": "supersecret1"}).status_code == 422
+    assert client.post("/api/auth/register", json={"username": "shortpw", "email": "s@example.com", "password": "short"}).status_code == 422
+
+    assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/login", json={"login": "sanjay", "password": "wrongpass1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"login": "nobody", "password": "wrongpass1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"login": "SANJAY@example.com", "password": "supersecret1"}).status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+
+def test_tampered_cookie_is_rejected(client):
+    signup(client)
+    client.cookies.set("terrace_session", "not.a.valid.token")
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_one_vote_per_user_and_switching(client):
     debate = client.get("/api/debates").json()[0]
-    after = client.post(f"/api/debates/{debate['id']}/vote", json={"side": "b"}).json()
-    assert after["votes_b"] == debate["votes_b"] + 1
-    assert after["votes_a"] == debate["votes_a"]
+    assert debate["my_vote"] is None
+    assert client.post(f"/api/debates/{debate['id']}/vote", json={"side": "a"}).status_code == 401
+
+    signup(client)
+    d1 = client.post(f"/api/debates/{debate['id']}/vote", json={"side": "a"}).json()
+    assert (d1["votes_a"], d1["my_vote"]) == (debate["votes_a"] + 1, "a")
+    d2 = client.post(f"/api/debates/{debate['id']}/vote", json={"side": "a"}).json()
+    assert d2["votes_a"] == d1["votes_a"]  # same side again: no double count
+    d3 = client.post(f"/api/debates/{debate['id']}/vote", json={"side": "b"}).json()
+    assert (d3["votes_a"], d3["votes_b"], d3["my_vote"]) == (debate["votes_a"], debate["votes_b"] + 1, "b")
+    listed = {d["id"]: d for d in client.get("/api/debates").json()}
+    assert listed[debate["id"]]["my_vote"] == "b"
     assert client.post("/api/debates/99999/vote", json={"side": "a"}).status_code == 404
 
 
@@ -43,8 +86,10 @@ def test_comment_statbot_and_websocket(client):
         first = ws.receive_json()
         assert first["type"] == "match_update" and first["match"]["id"] == match_id
 
-        r = client.post(f"/api/matches/{match_id}/comments",
-                        json={"author": "sanjay", "text": "What a goal!! @StatBot who is better?", "lang": "en"})
+        body = {"text": "What a goal!! @StatBot who is better?", "lang": "en"}
+        assert client.post(f"/api/matches/{match_id}/comments", json=body).status_code == 401
+        signup(client)
+        r = client.post(f"/api/matches/{match_id}/comments", json=body)
         assert r.status_code == 201
         assert r.json()["sentiment"] > 0
 
