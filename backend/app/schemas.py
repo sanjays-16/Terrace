@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
 class MatchEvent(BaseModel):
@@ -129,5 +129,138 @@ class UserOut(BaseModel):
 
     id: int
     username: str
-    email: str
+    email: str | None
+    phone: str | None
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def _mask_phone(self) -> "UserOut":
+        # Never send the full number back to the browser: +49 •••• •• 4567
+        if self.phone and len(self.phone) > 6:
+            self.phone = f"{self.phone[:3]} •••• {self.phone[-4:]}"
+        return self
+
+
+USERNAME_PATTERN = r"^[A-Za-z0-9_]+$"
+
+
+class PhoneStartIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=24, description="International format, e.g. +4915112345678")
+
+
+class PhoneStartOut(BaseModel):
+    phone: str  # normalised E.164
+    expires_in: int
+    resend_in: int
+    dev_code: str | None = None  # only in development (SMS_PROVIDER=console)
+
+
+class PhoneVerifyIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=24)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class PhoneVerifyOut(BaseModel):
+    status: Literal["logged_in", "needs_username"]
+    user: UserOut | None = None
+    signup_token: str | None = None
+    suggested_username: str | None = None
+
+
+class PhoneCompleteIn(BaseModel):
+    signup_token: str
+    username: str = Field(min_length=3, max_length=24, pattern=USERNAME_PATTERN)
+
+
+class ProvidersOut(BaseModel):
+    google: bool
+    phone: bool
+    phone_dev_mode: bool
+    email: bool = True
+
+
+# ---- Tactics board -------------------------------------------------------
+# Pitch coordinates are in metres on a 68 x 105 pitch, home side attacking upward.
+PITCH_W, PITCH_L = 68.0, 105.0
+
+
+class BoardPlayer(BaseModel):
+    id: str = Field(min_length=1, max_length=8)
+    team: Literal["home", "away"]
+    x: float = Field(ge=0, le=PITCH_W)
+    y: float = Field(ge=0, le=PITCH_L)
+    num: int = Field(ge=1, le=99)
+    label: str = Field(default="", max_length=20)
+
+
+class BoardArrow(BaseModel):
+    id: str = Field(min_length=1, max_length=12)
+    kind: Literal["run", "pass", "press"]
+    x1: float = Field(ge=0, le=PITCH_W)
+    y1: float = Field(ge=0, le=PITCH_L)
+    x2: float = Field(ge=0, le=PITCH_W)
+    y2: float = Field(ge=0, le=PITCH_L)
+
+
+FORMATION_PATTERN = r"^[1-6](-[1-6]){1,4}$"
+
+
+class Board(BaseModel):
+    home_formation: str = Field(pattern=FORMATION_PATTERN)
+    away_formation: str | None = Field(default=None, pattern=FORMATION_PATTERN)
+    show_away: bool = False
+    players: list[BoardPlayer] = Field(min_length=1, max_length=22)
+    arrows: list[BoardArrow] = Field(default_factory=list, max_length=40)
+
+    @model_validator(mode="after")
+    def _check(self) -> "Board":
+        home = sum(p.team == "home" for p in self.players)
+        away = sum(p.team == "away" for p in self.players)
+        if home > 11 or away > 11:
+            raise ValueError("At most 11 players per team")
+        if len({p.id for p in self.players}) != len(self.players):
+            raise ValueError("Player ids must be unique")
+        return self
+
+
+class TacticIn(BaseModel):
+    title: str = Field(min_length=3, max_length=140)
+    description: str = Field(default="", max_length=4000)
+    lang: str = Field(default="en", max_length=8)
+    board: Board
+    parent_id: int | None = None
+
+
+class TacticOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    author: str
+    title: str
+    description: str
+    lang: str
+    formation: str
+    board: Board
+    parent_id: int | None
+    parent_title: str | None = None
+    likes: int
+    comments: int = 0
+    remixes: int = 0
+    liked: bool = False
+    created_at: datetime
+
+
+class TacticCommentIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    lang: str = Field(default="en", max_length=8)
+
+
+class TacticCommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    tactic_id: int
+    author: str
+    text: str
+    lang: str
     created_at: datetime

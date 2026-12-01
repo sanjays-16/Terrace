@@ -41,9 +41,26 @@ def create_token(user_id: int, settings: Settings) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=_ALGO)
 
 
+def sign_purpose(data: dict, purpose: str, minutes: int, settings: Settings) -> str:
+    """Short-lived signed token for one job (e.g. finishing a phone sign-up, OAuth state)."""
+    now = datetime.now(timezone.utc)
+    payload = {**data, "purpose": purpose, "iat": now, "exp": now + timedelta(minutes=minutes)}
+    return jwt.encode(payload, settings.jwt_secret, algorithm=_ALGO)
+
+
+def read_purpose(token: str, purpose: str, settings: Settings) -> dict | None:
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[_ALGO])
+    except jwt.PyJWTError:
+        return None
+    return payload if payload.get("purpose") == purpose else None
+
+
 def read_token(token: str, settings: Settings) -> int | None:
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[_ALGO])
+        if "purpose" in payload:  # a purpose token must never work as a session
+            return None
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None

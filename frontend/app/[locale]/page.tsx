@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { DebateFeed } from "@/components/DebateFeed";
 import { LiveBoard } from "@/components/LiveBoard";
+import { Link } from "@/i18n/navigation";
 import { api, safe } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,14 @@ function Aside() {
         <button className="rounded-xl bg-ground py-3 text-sm font-bold text-lime transition-transform active:scale-95">
           {t("arenaCta")}
         </button>
+      </section>
+      <section className="flex flex-col gap-3 rounded-[22px] border border-line bg-surface p-6">
+        <span className="text-xs font-bold tracking-[1.5px] text-lime">{t("tacticsLabel")}</span>
+        <h3 className="font-display text-[22px] leading-tight font-bold">{t("tacticsTitle")}</h3>
+        <p className="text-sm text-muted">{t("tacticsBody")}</p>
+        <Link href="/tactics/new" className="rounded-xl border border-lime py-3 text-center text-sm font-bold text-lime transition-colors hover:bg-lime hover:text-ground">
+          {t("tacticsCta")}
+        </Link>
       </section>
       <section className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-6">
         <h3 className="font-display text-xl font-semibold">{t("punditTitle")}</h3>

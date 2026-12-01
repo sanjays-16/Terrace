@@ -38,6 +38,20 @@ class Settings(BaseSettings):
     session_days: int = 14
     cookie_secure: bool = False  # True when served over HTTPS
 
+    # Where browsers reach the API and the website (used for OAuth redirects).
+    public_api_url: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:3000"
+
+    # Google sign-in (https://console.cloud.google.com/apis/credentials)
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+
+    # Phone sign-in: "console" prints codes to the terminal (development); "twilio" sends real SMS.
+    sms_provider: Literal["console", "twilio"] = "console"
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
+    twilio_from_number: str | None = None
+
     default_locale: str = "en"
     supported_locales: list[str] = ["en", "de", "es", "fr"]
 

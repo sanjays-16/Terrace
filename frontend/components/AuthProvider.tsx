@@ -10,6 +10,8 @@ type AuthState = {
   login: (login: string, password: string) => Promise<User>;
   register: (username: string, email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** Re-read the session after a sign-in that didn't go through login()/register() (phone, Google). */
+  setSignedIn: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -44,7 +46,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const setSignedIn = useCallback((u: User) => setUser(u), []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout, setSignedIn }),
+    [user, loading, login, register, logout, setSignedIn],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

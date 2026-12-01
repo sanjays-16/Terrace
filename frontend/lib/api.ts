@@ -1,4 +1,4 @@
-import type { Comment, Debate, Match, MoodBucket, User } from "./types";
+import type { AuthProviders, Board, Comment, Debate, Match, MoodBucket, PhoneStart, PhoneVerify, Tactic, TacticComment, User } from "./types";
 
 // Browser code talks to the public URL; server components can use an internal one (e.g. in Docker).
 const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -49,12 +49,34 @@ export const api = {
     request<Debate[]>(`/api/debates${league && league !== "All" ? `?league=${encodeURIComponent(league)}` : ""}`),
   vote: (id: number, side: "a" | "b") =>
     request<Debate>(`/api/debates/${id}/vote`, { method: "POST", body: JSON.stringify({ side }) }),
+  tactics: (params: { sort?: "new" | "top"; formation?: string } = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+    return request<Tactic[]>(`/api/tactics${q ? `?${q}` : ""}`);
+  },
+  tactic: (id: number | string) => request<Tactic>(`/api/tactics/${id}`),
+  tacticRemixes: (id: number | string) => request<Tactic[]>(`/api/tactics/${id}/remixes`),
+  createTactic: (body: { title: string; description: string; lang: string; board: Board; parent_id: number | null }) =>
+    request<Tactic>("/api/tactics", { method: "POST", body: JSON.stringify(body) }),
+  deleteTactic: (id: number) => request<void>(`/api/tactics/${id}`, { method: "DELETE" }),
+  likeTactic: (id: number) => request<Tactic>(`/api/tactics/${id}/like`, { method: "POST" }),
+  tacticComments: (id: number | string) => request<TacticComment[]>(`/api/tactics/${id}/comments`),
+  addTacticComment: (id: number, text: string, lang: string) =>
+    request<TacticComment>(`/api/tactics/${id}/comments`, { method: "POST", body: JSON.stringify({ text, lang }) }),
   me: () => request<User>("/api/auth/me"),
   login: (login: string, password: string) =>
     request<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ login, password }) }),
   register: (username: string, email: string, password: string) =>
     request<User>("/api/auth/register", { method: "POST", body: JSON.stringify({ username, email, password }) }),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+  providers: () => request<AuthProviders>("/api/auth/providers"),
+  phoneStart: (phone: string) => request<PhoneStart>("/api/auth/phone/start", { method: "POST", body: JSON.stringify({ phone }) }),
+  phoneVerify: (phone: string, code: string) =>
+    request<PhoneVerify>("/api/auth/phone/verify", { method: "POST", body: JSON.stringify({ phone, code }) }),
+  phoneComplete: (signup_token: string, username: string) =>
+    request<User>("/api/auth/phone/complete", { method: "POST", body: JSON.stringify({ signup_token, username }) }),
+  /** Full-page navigation target: the API redirects to Google and back. */
+  googleStartUrl: (next: string, locale: string) =>
+    `${PUBLIC_API}/api/auth/google/start?${new URLSearchParams({ next, locale }).toString()}`,
   translate: (text: string, target: string, source?: string) =>
     request<{ translated: string; provider: string; cached: boolean }>("/api/translate", {
       method: "POST",

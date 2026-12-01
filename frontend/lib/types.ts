@@ -52,8 +52,47 @@ export type Debate = {
   my_vote: "a" | "b" | null;
 };
 
-export type User = { id: number; username: string; email: string; created_at: string };
+export type User = { id: number; username: string; email: string | null; phone: string | null; created_at: string };
+
+export type AuthProviders = { google: boolean; phone: boolean; phone_dev_mode: boolean; email: boolean };
+export type PhoneStart = { phone: string; expires_in: number; resend_in: number; dev_code: string | null };
+export type PhoneVerify = {
+  status: "logged_in" | "needs_username";
+  user: User | null;
+  signup_token: string | null;
+  suggested_username: string | null;
+};
 
 export type SocketMessage =
   | { type: "match_update"; match: Match }
   | { type: "comment"; comment: Comment };
+
+export type BoardPlayer = { id: string; team: "home" | "away"; x: number; y: number; num: number; label: string };
+export type ArrowKind = "run" | "pass" | "press";
+export type BoardArrow = { id: string; kind: ArrowKind; x1: number; y1: number; x2: number; y2: number };
+export type Board = {
+  home_formation: string;
+  away_formation: string | null;
+  show_away: boolean;
+  players: BoardPlayer[];
+  arrows: BoardArrow[];
+};
+
+export type Tactic = {
+  id: number;
+  author: string;
+  title: string;
+  description: string;
+  lang: string;
+  formation: string;
+  board: Board;
+  parent_id: number | null;
+  parent_title: string | null;
+  likes: number;
+  comments: number;
+  remixes: number;
+  liked: boolean;
+  created_at: string;
+};
+
+export type TacticComment = { id: number; tactic_id: number; author: string; text: string; lang: string; created_at: string };

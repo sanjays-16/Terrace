@@ -11,9 +11,10 @@ from .config import DEV_JWT_SECRET, Settings, get_settings
 from .db import Database
 from .providers import make_provider
 from .realtime import make_broadcaster
-from .routers import auth, debates, matches, translate
+from .routers import auth, debates, matches, tactics, translate
 from .seed import seed
 from .services import ingestion
+from .services.sms import make_sms_sender
 from .services.translation import make_translator
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.bus = make_broadcaster(settings.redis_url)
         app.state.provider = make_provider(settings)
         app.state.translator = make_translator(settings)
+        app.state.sms = make_sms_sender(settings)
         await app.state.db.create_all()
         await seed(app.state.db.sessionmaker)
 
@@ -52,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     await task
             await app.state.provider.close()
             await app.state.translator.close()
+            await app.state.sms.close()
             await app.state.bus.close()
             await app.state.db.dispose()
 
@@ -71,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(matches.router)
     app.include_router(debates.router)
+    app.include_router(tactics.router)
     app.include_router(translate.router)
     return app
 
