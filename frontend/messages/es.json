@@ -8,7 +8,8 @@
     "search": "Busca jugadores, clubes, debates",
     "startDebate": "Iniciar un debate",
     "language": "Idioma",
-    "tactics": "Tácticas"
+    "tactics": "Tácticas",
+    "history": "Historia"
   },
   "Home": {
     "liveNow": "En vivo",
@@ -176,5 +177,43 @@
     "commentPlaceholder": "¿Dónde falla esto?",
     "post": "Publicar",
     "remixesHeading": "{count, plural, one {# remix} other {# remixes}} de este plan"
+  },
+  "History": {
+    "heading": "30 años de resultados",
+    "intro": "Cada clasificación desde 1993/94, reconstruida a partir de los resultados, y cada enfrentamiento entre dos clubes. Para zanjar cualquier debate.",
+    "league": "Liga",
+    "season": "Temporada",
+    "team": "Equipo",
+    "form": "Racha",
+    "tableCaption": "Clasificación {league}, {season}",
+    "col_P": "Jugados",
+    "col_W": "Ganados",
+    "col_D": "Empatados",
+    "col_L": "Perdidos",
+    "col_GD": "Diferencia de goles",
+    "abbr_P": "PJ",
+    "abbr_W": "G",
+    "abbr_D": "E",
+    "abbr_L": "P",
+    "abbr_GD": "DG",
+    "abbr_Pts": "Pts",
+    "form_W": "G",
+    "form_D": "E",
+    "form_L": "P",
+    "tableNote": "Reconstruida a partir de los resultados: {ppw} puntos por victoria esa temporada. No incluye sanciones de puntos.",
+    "h2hHeading": "Cara a cara",
+    "teamA": "Equipo",
+    "teamB": "Rival",
+    "compare": "Comparar",
+    "teamNotFound": "No encontramos uno de los clubes. Prueba el nombre corto, p. ej. \"Betis\".",
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "winsFor": "Victorias {team}",
+    "draws": "Empates",
+    "summary": "{played} enfrentamientos de liga desde {since} · goles {ga}-{gb}",
+    "noMeetings": "{a} y {b} no se han enfrentado en liga desde 1993.",
+    "moreHistory": "Ver toda la historia",
+    "source": "Resultados históricos:",
+    "emptyTitle": "Aún no hay historial importado",
+    "emptyBody": "Importa 30 años de resultados de football-data.co.uk ejecutando esto en la carpeta del backend (tarda unos minutos):"
   }
 }

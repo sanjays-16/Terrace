@@ -96,3 +96,15 @@ export type Tactic = {
 };
 
 export type TacticComment = { id: number; tactic_id: number; author: string; text: string; lang: string; created_at: string };
+
+export type HistoryLeague = { code: string; name: string; country: string; seasons: string[]; matches: number };
+export type StandingsRow = {
+  pos: number; team: string; played: number; won: number; drawn: number; lost: number;
+  gf: number; ga: number; gd: number; points: number; form: ("W" | "D" | "L")[];
+};
+export type Standings = { league: string; season: string; points_per_win: number; matches: number; rows: StandingsRow[] };
+export type HistoryMatch = { date: string; league: string; season: string; home: string; away: string; home_goals: number; away_goals: number };
+export type HeadToHead = {
+  team_a: string; team_b: string; played: number; a_wins: number; draws: number; b_wins: number;
+  a_goals: number; b_goals: number; first: string | null; recent: HistoryMatch[];
+};

@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { pct, score } from "@/lib/format";
-import type { Comment, Match, MoodBucket } from "@/lib/types";
+import type { Comment, HeadToHead, Match, MoodBucket } from "@/lib/types";
 import { useSocket } from "@/lib/useSocket";
+import { useAuth } from "./AuthProvider";
+import { HeadToHeadSummary } from "./HeadToHeadSummary";
 import { TranslatableText } from "./TranslatableText";
 
 const STAT_ROWS = [
@@ -19,13 +21,14 @@ const STAT_ROWS = [
 
 export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Match; initialComments: Comment[] }) {
   const t = useTranslations("Match");
+  const ta = useTranslations("Auth");
   const locale = useLocale();
+  const { user, loading } = useAuth();
   const [match, setMatch] = useState(initialMatch);
   const [comments, setComments] = useState(initialComments);
   const [mood, setMood] = useState<MoodBucket[]>([]);
   const [tab, setTab] = useState<"chat" | "stats">("chat");
   const [autoTranslate, setAutoTranslate] = useState(false);
-  const [name, setName] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
@@ -36,11 +39,6 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
 
   useEffect(() => {
     refreshMood();
-    try {
-      setName(localStorage.getItem("terrace:name") ?? "");
-    } catch {
-      /* storage can be unavailable */
-    }
   }, [refreshMood]);
 
   const status = useSocket(`/ws/matches/${encodeURIComponent(match.id)}`, (msg) => {
@@ -59,17 +57,13 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
-    const author = name.trim() || "fan";
     if (!text || sending) return;
     setSending(true);
     try {
-      await api.postComment(match.id, { author, text, lang: locale });
+      await api.postComment(match.id, { text, lang: locale });
       setDraft("");
-      try {
-        localStorage.setItem("terrace:name", author);
-      } catch {
-        /* ignore */
-      }
+    } catch {
+      /* the session may have expired; the form below switches to the login prompt */
     } finally {
       setSending(false);
     }
@@ -177,16 +171,8 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
                 ))}
                 <div ref={chatEnd} />
               </div>
+              {user ? (
               <form onSubmit={send} className="flex flex-wrap gap-2.5">
-                <label htmlFor="name" className="sr-only">{t("yourName")}</label>
-                <input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("yourName")}
-                  maxLength={40}
-                  className="w-36 rounded-[14px] border border-line-2 bg-ground-2 px-4 py-3 text-sm text-ink placeholder:text-muted"
-                />
                 <label htmlFor="msg" className="sr-only">{t("message")}</label>
                 <input
                   id="msg"
@@ -200,6 +186,24 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
                   {t("send")}
                 </button>
               </form>
+              ) : (
+                !loading && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-dashed border-line-2 bg-ground-2 p-4">
+                    <div className="flex flex-col">
+                      <span className="font-semibold">{ta("joinChat")}</span>
+                      <span className="text-sm text-muted">{ta("joinChatSub")}</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Link href={{ pathname: "/login", query: { next: `/match/${match.id}` } }} className="rounded-full px-4 py-2.5 text-sm font-semibold hover:text-lime">
+                        {ta("login")}
+                      </Link>
+                      <Link href={{ pathname: "/signup", query: { next: `/match/${match.id}` } }} className="rounded-full bg-lime px-4 py-2.5 text-sm font-bold text-ground">
+                        {ta("signup")}
+                      </Link>
+                    </div>
+                  </div>
+                )
+              )}
             </div>
           ) : (
             <StatsPanel match={match} />
@@ -210,6 +214,7 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
           <WinProbCard match={match} />
           <MoodCard mood={mood} minute={match.minute} />
           <MomentsCard match={match} />
+          <H2HCard home={match.home} away={match.away} />
         </aside>
       </div>
     </main>
@@ -334,6 +339,23 @@ function MomentsCard({ match }: { match: Match }) {
           </span>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** Shown only when the archive knows both clubs (real data, not the simulated teams). */
+function H2HCard({ home, away }: { home: string; away: string }) {
+  const t = useTranslations("History");
+  const [h2h, setH2h] = useState<HeadToHead | null>(null);
+  useEffect(() => {
+    api.historyH2H(home, away, 3).then(setH2h).catch(() => setH2h(null));
+  }, [home, away]);
+  if (!h2h || h2h.played === 0) return null;
+  return (
+    <section className="flex animate-rise flex-col gap-3 rounded-[22px] border border-line bg-surface p-5">
+      <h2 className="font-display text-lg font-semibold">{t("h2hHeading")}</h2>
+      <HeadToHeadSummary h2h={h2h} compact />
+      <Link href="/history" className="text-sm font-semibold text-lime hover:text-lime-hi">{t("moreHistory")} →</Link>
     </section>
   );
 }

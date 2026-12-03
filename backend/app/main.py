@@ -11,7 +11,7 @@ from .config import DEV_JWT_SECRET, Settings, get_settings
 from .db import Database
 from .providers import make_provider
 from .realtime import make_broadcaster
-from .routers import auth, debates, matches, tactics, translate
+from .routers import auth, debates, history, matches, tactics, translate
 from .seed import seed
 from .services import ingestion
 from .services.sms import make_sms_sender
@@ -34,7 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.provider = make_provider(settings)
         app.state.translator = make_translator(settings)
         app.state.sms = make_sms_sender(settings)
-        await app.state.db.create_all()
+        if settings.auto_migrate:
+            await app.state.db.migrate()
         await seed(app.state.db.sessionmaker)
 
         # Fill the DB once before serving so the first page load isn't empty.
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(matches.router)
     app.include_router(debates.router)
     app.include_router(tactics.router)
+    app.include_router(history.router)
     app.include_router(translate.router)
     return app
 

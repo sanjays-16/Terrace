@@ -8,7 +8,8 @@
     "search": "Spieler, Vereine, Debatten suchen",
     "startDebate": "Debatte starten",
     "language": "Sprache",
-    "tactics": "Taktik"
+    "tactics": "Taktik",
+    "history": "Historie"
   },
   "Home": {
     "liveNow": "Jetzt live",
@@ -176,5 +177,43 @@
     "commentPlaceholder": "Wo bricht das zusammen?",
     "post": "Senden",
     "remixesHeading": "{count, plural, one {# Remix} other {# Remixe}} dieses Plans"
+  },
+  "History": {
+    "heading": "30 Jahre Ergebnisse",
+    "intro": "Jede Tabelle seit 1993/94, aus den Ergebnissen berechnet, und jedes Duell zwischen zwei Vereinen. Damit ist jede Diskussion entschieden.",
+    "league": "Liga",
+    "season": "Saison",
+    "team": "Verein",
+    "form": "Form",
+    "tableCaption": "Tabelle {league}, {season}",
+    "col_P": "Spiele",
+    "col_W": "Siege",
+    "col_D": "Unentschieden",
+    "col_L": "Niederlagen",
+    "col_GD": "Tordifferenz",
+    "abbr_P": "Sp",
+    "abbr_W": "S",
+    "abbr_D": "U",
+    "abbr_L": "N",
+    "abbr_GD": "TD",
+    "abbr_Pts": "Pkt",
+    "form_W": "S",
+    "form_D": "U",
+    "form_L": "N",
+    "tableNote": "Aus Ergebnissen berechnet: {ppw} Punkte pro Sieg in dieser Saison. Punktabzüge sind nicht enthalten.",
+    "h2hHeading": "Direkter Vergleich",
+    "teamA": "Verein",
+    "teamB": "Gegner",
+    "compare": "Vergleichen",
+    "teamNotFound": "Einen der Vereine haben wir nicht gefunden. Versuch den Kurznamen, z. B. „Dortmund“.",
+    "error": "Etwas ist schiefgelaufen. Versuch es nochmal.",
+    "winsFor": "Siege {team}",
+    "draws": "Remis",
+    "summary": "{played} Ligaduelle seit {since} · Tore {ga}:{gb}",
+    "noMeetings": "{a} und {b} haben sich seit 1993 nicht in der Liga getroffen.",
+    "moreHistory": "Zur ganzen Historie",
+    "source": "Historische Ergebnisse:",
+    "emptyTitle": "Noch keine Historie importiert",
+    "emptyBody": "Importiere 30 Jahre Ergebnisse von football-data.co.uk mit diesem Befehl im Backend-Ordner (dauert ein paar Minuten):"
   }
 }

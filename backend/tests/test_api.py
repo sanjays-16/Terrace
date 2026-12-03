@@ -9,7 +9,7 @@ from app.services.translation import Translator
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(database_url=f"sqlite+aiosqlite:///{tmp_path}/test.db", ingestion_enabled=False,
+    settings = Settings(_env_file=None, database_url=f"sqlite+aiosqlite:///{tmp_path}/test.db", ingestion_enabled=False,
                         data_provider="mock", translation_provider="none")
     with TestClient(create_app(settings)) as c:
         yield c
@@ -54,6 +54,7 @@ def test_register_login_logout(client):
 
 def test_tampered_cookie_is_rejected(client):
     signup(client)
+    client.cookies.clear()  # replace the real session cookie, don't add a second one next to it
     client.cookies.set("terrace_session", "not.a.valid.token")
     assert client.get("/api/auth/me").status_code == 401
 

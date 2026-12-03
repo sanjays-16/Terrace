@@ -1,4 +1,4 @@
-import type { AuthProviders, Board, Comment, Debate, Match, MoodBucket, PhoneStart, PhoneVerify, Tactic, TacticComment, User } from "./types";
+import type { AuthProviders, Board, HeadToHead, HistoryLeague, Standings, Comment, Debate, Match, MoodBucket, PhoneStart, PhoneVerify, Tactic, TacticComment, User } from "./types";
 
 // Browser code talks to the public URL; server components can use an internal one (e.g. in Docker).
 const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -62,6 +62,12 @@ export const api = {
   tacticComments: (id: number | string) => request<TacticComment[]>(`/api/tactics/${id}/comments`),
   addTacticComment: (id: number, text: string, lang: string) =>
     request<TacticComment>(`/api/tactics/${id}/comments`, { method: "POST", body: JSON.stringify({ text, lang }) }),
+  historyLeagues: () => request<HistoryLeague[]>("/api/history/leagues"),
+  historyTable: (league: string, season: string) =>
+    request<Standings>(`/api/history/table?${new URLSearchParams({ league, season })}`),
+  historyH2H: (a: string, b: string, limit = 10) =>
+    request<HeadToHead>(`/api/history/h2h?${new URLSearchParams({ a, b, limit: String(limit) })}`),
+  historyTeams: (q: string) => request<string[]>(`/api/history/teams?${new URLSearchParams({ q })}`),
   me: () => request<User>("/api/auth/me"),
   login: (login: string, password: string) =>
     request<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ login, password }) }),

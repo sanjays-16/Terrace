@@ -9,6 +9,7 @@ export function NavLinks() {
   const items = [
     { href: "/", label: t("feed"), active: pathname === "/" },
     { href: "/tactics", label: t("tactics"), active: pathname.startsWith("/tactics") },
+    { href: "/history", label: t("history"), active: pathname.startsWith("/history") },
     { href: "/#live", label: t("liveRooms"), active: pathname.startsWith("/match") },
     { href: "/#arena", label: t("arena"), active: false },
   ];

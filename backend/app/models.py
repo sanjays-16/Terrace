@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from datetime import date
+
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -152,3 +154,35 @@ class TacticComment(Base):
     text: Mapped[str] = mapped_column(Text)
     lang: Mapped[str] = mapped_column(String(8), default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class HistoricalMatch(Base):
+    """Finished matches imported from football-data.co.uk (results since 1993, stats since ~2000)."""
+
+    __tablename__ = "historical_matches"
+    __table_args__ = (UniqueConstraint("league_code", "date", "home", "away", name="uq_hist_match"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    league_code: Mapped[str] = mapped_column(String(8), index=True)  # E0, D1, SP1, ...
+    season: Mapped[str] = mapped_column(String(9), index=True)  # "2023-24"
+    date: Mapped[date] = mapped_column(Date, index=True)
+    home: Mapped[str] = mapped_column(String(80), index=True)
+    away: Mapped[str] = mapped_column(String(80), index=True)
+    home_goals: Mapped[int] = mapped_column(SmallInteger)
+    away_goals: Mapped[int] = mapped_column(SmallInteger)
+    result: Mapped[str] = mapped_column(String(1))  # H, D, A
+    ht_home_goals: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    ht_away_goals: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_shots: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_shots: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_shots_on_target: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_shots_on_target: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_corners: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_corners: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_fouls: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_fouls: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_yellow: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_yellow: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    home_red: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    away_red: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    referee: Mapped[str | None] = mapped_column(String(80), nullable=True)

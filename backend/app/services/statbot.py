@@ -4,7 +4,10 @@ This version is deterministic and never invents numbers. Phase 3 swaps it for
 an LLM agent with a fixed set of read-only query tools over the stats database.
 """
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from ..models import Match
+from . import history
 
 _LABELS = {
     "possession": "possession",
@@ -17,6 +20,34 @@ _LABELS = {
 
 def wants_statbot(text: str) -> bool:
     return "@statbot" in text.lower()
+
+
+_HISTORY_WORDS = ("head to head", "head-to-head", "h2h", "history", "record", "last time", "all time", "all-time",
+                  "bilanz", "historial", "historique")
+
+
+def wants_history(text: str) -> bool:
+    t = text.lower()
+    return any(w in t for w in _HISTORY_WORDS)
+
+
+async def history_answer(db: AsyncSession, home: str, away: str) -> str | None:
+    """Head-to-head from the imported archive, or None if we don't know these clubs."""
+    h = await history.head_to_head(db, home, away, limit=3)
+    if not h:
+        return None
+    a, b = h["team_a"], h["team_b"]
+    if h["played"] == 0:
+        return f"No league meetings between {a} and {b} in my archive (since 1993)."
+    since = h["first"][:4]
+    lines = [
+        f"{a} vs {b}, league meetings since {since}: {h['played']} games, "
+        f"{a} {h['a_wins']} wins, {h['draws']} draws, {b} {h['b_wins']} wins "
+        f"(goals {h['a_goals']}–{h['b_goals']})."
+    ]
+    last = h["recent"][0]
+    lines.append(f"Last time: {last['home']} {last['home_goals']}–{last['away_goals']} {last['away']} ({last['date']}).")
+    return " ".join(lines)
 
 
 def _fmt(v: float, key: str) -> str:

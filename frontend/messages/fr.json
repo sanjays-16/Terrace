@@ -8,7 +8,8 @@
     "search": "Cherchez joueurs, clubs, débats",
     "startDebate": "Lancer un débat",
     "language": "Langue",
-    "tactics": "Tactique"
+    "tactics": "Tactique",
+    "history": "Historique"
   },
   "Home": {
     "liveNow": "En direct",
@@ -176,5 +177,43 @@
     "commentPlaceholder": "Où est-ce que ça casse ?",
     "post": "Publier",
     "remixesHeading": "{count, plural, one {# remix} other {# remix}} de ce plan"
+  },
+  "History": {
+    "heading": "30 ans de résultats",
+    "intro": "Chaque classement depuis 1993/94, reconstitué à partir des résultats, et chaque confrontation entre deux clubs. De quoi trancher n'importe quel débat.",
+    "league": "Championnat",
+    "season": "Saison",
+    "team": "Club",
+    "form": "Forme",
+    "tableCaption": "Classement {league}, {season}",
+    "col_P": "Joués",
+    "col_W": "Gagnés",
+    "col_D": "Nuls",
+    "col_L": "Perdus",
+    "col_GD": "Différence de buts",
+    "abbr_P": "J",
+    "abbr_W": "G",
+    "abbr_D": "N",
+    "abbr_L": "P",
+    "abbr_GD": "Diff",
+    "abbr_Pts": "Pts",
+    "form_W": "G",
+    "form_D": "N",
+    "form_L": "P",
+    "tableNote": "Reconstitué à partir des résultats : {ppw} points par victoire cette saison-là. Les retraits de points ne sont pas inclus.",
+    "h2hHeading": "Face-à-face",
+    "teamA": "Club",
+    "teamB": "Adversaire",
+    "compare": "Comparer",
+    "teamNotFound": "Un des clubs est introuvable. Essayez le nom court, ex. « Paris SG ».",
+    "error": "Une erreur s'est produite. Réessayez.",
+    "winsFor": "Victoires {team}",
+    "draws": "Nuls",
+    "summary": "{played} confrontations en championnat depuis {since} · buts {ga}-{gb}",
+    "noMeetings": "{a} et {b} ne se sont pas affrontés en championnat depuis 1993.",
+    "moreHistory": "Explorer tout l'historique",
+    "source": "Résultats historiques :",
+    "emptyTitle": "Aucun historique importé",
+    "emptyBody": "Importez 30 ans de résultats depuis football-data.co.uk en lançant ceci dans le dossier backend (quelques minutes) :"
   }
 }

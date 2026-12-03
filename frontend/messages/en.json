@@ -8,7 +8,8 @@
     "search": "Search players, clubs, debates",
     "startDebate": "Start a debate",
     "language": "Language",
-    "tactics": "Tactics"
+    "tactics": "Tactics",
+    "history": "History"
   },
   "Home": {
     "liveNow": "Live now",
@@ -176,5 +177,43 @@
     "commentPlaceholder": "Where does this break down?",
     "post": "Post",
     "remixesHeading": "{count, plural, one {# remix} other {# remixes}} of this plan"
+  },
+  "History": {
+    "heading": "30 years of results",
+    "intro": "Every league table since 1993/94, rebuilt from the results, and every meeting between two clubs. Use it to settle the argument.",
+    "league": "League",
+    "season": "Season",
+    "team": "Team",
+    "form": "Form",
+    "tableCaption": "{league} table, {season}",
+    "col_P": "Played",
+    "col_W": "Won",
+    "col_D": "Drawn",
+    "col_L": "Lost",
+    "col_GD": "Goal difference",
+    "abbr_P": "P",
+    "abbr_W": "W",
+    "abbr_D": "D",
+    "abbr_L": "L",
+    "abbr_GD": "GD",
+    "abbr_Pts": "Pts",
+    "form_W": "W",
+    "form_D": "D",
+    "form_L": "L",
+    "tableNote": "Rebuilt from results: {ppw} points for a win that season. Points deductions aren't included.",
+    "h2hHeading": "Head-to-head",
+    "teamA": "Team",
+    "teamB": "Opponent",
+    "compare": "Compare",
+    "teamNotFound": "Couldn't find one of those clubs. Try the short name, e.g. \"Dortmund\".",
+    "error": "Something went wrong. Try again.",
+    "winsFor": "{team} wins",
+    "draws": "Draws",
+    "summary": "{played} league meetings since {since} · goals {ga}–{gb}",
+    "noMeetings": "{a} and {b} haven't met in the league since 1993.",
+    "moreHistory": "Explore the full history",
+    "source": "Historical results:",
+    "emptyTitle": "No history imported yet",
+    "emptyBody": "Import 30 years of results from football-data.co.uk by running this in the backend folder (it takes a few minutes):"
   }
 }

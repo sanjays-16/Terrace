@@ -14,6 +14,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Terrace API"
     database_url: str = "sqlite+aiosqlite:///./terrace.db"
+    # Apply database migrations on startup. In production, run `alembic upgrade head` while deploying instead.
+    auto_migrate: bool = True
     # Leave empty to use the in-process broadcaster (fine for one server).
     redis_url: str | None = None
     cors_origins: list[str] = ["http://localhost:3000"]

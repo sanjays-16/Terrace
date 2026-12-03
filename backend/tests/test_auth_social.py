@@ -14,7 +14,7 @@ PHONE = "+4915112345678"  # valid German mobile format
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(database_url=f"sqlite+aiosqlite:///{tmp_path}/s.db", ingestion_enabled=False,
+    settings = Settings(_env_file=None, database_url=f"sqlite+aiosqlite:///{tmp_path}/s.db", ingestion_enabled=False,
                         google_client_id="cid.apps.googleusercontent.com", google_client_secret="secret")
     with TestClient(create_app(settings), follow_redirects=False) as c:
         yield c
@@ -125,7 +125,7 @@ def test_google_new_user_and_link_existing(client, monkeypatch):
 
 
 def test_google_not_configured(tmp_path):
-    settings = Settings(database_url=f"sqlite+aiosqlite:///{tmp_path}/n.db", ingestion_enabled=False)
+    settings = Settings(_env_file=None, database_url=f"sqlite+aiosqlite:///{tmp_path}/n.db", ingestion_enabled=False)
     with TestClient(create_app(settings), follow_redirects=False) as c:
         assert c.get("/api/auth/providers").json()["google"] is False
         assert c.get("/api/auth/google/start").status_code == 503

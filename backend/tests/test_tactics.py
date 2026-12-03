@@ -7,7 +7,7 @@ from app.main import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(database_url=f"sqlite+aiosqlite:///{tmp_path}/t.db", ingestion_enabled=False)
+    settings = Settings(_env_file=None, database_url=f"sqlite+aiosqlite:///{tmp_path}/t.db", ingestion_enabled=False)
     with TestClient(create_app(settings)) as c:
         yield c
 

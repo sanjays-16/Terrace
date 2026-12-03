@@ -27,6 +27,7 @@
   --animate-grow: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-spark: spark 1.2s ease-in-out infinite;
   --animate-flash: flash 1.2s ease-out;
+  --animate-grow-x: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @keyframes pulse-live {
@@ -38,6 +39,7 @@
   @keyframes draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
   @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes spark { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+  @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes flash { 0% { color: #0a0e0b; background: #c8f03c; } 100% { background: transparent; } }
 }
 

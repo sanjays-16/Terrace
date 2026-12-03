@@ -59,7 +59,10 @@ async def post_comment(match_id: str, body: CommentIn, db: AsyncSession = Depend
                       {"type": "comment", "comment": CommentOut.model_validate(comment).model_dump(mode="json")})
 
     if statbot.wants_statbot(body.text):
-        reply = Comment(match_id=match_id, author="StatBot", text=statbot.answer(match), lang="en",
+        text = None
+        if statbot.wants_history(body.text):
+            text = await statbot.history_answer(db, match.home, match.away)
+        reply = Comment(match_id=match_id, author="StatBot", text=text or statbot.answer(match), lang="en",
                         is_bot=True, sentiment=0.0, match_minute=match.minute)
         db.add(reply)
         await db.commit()
