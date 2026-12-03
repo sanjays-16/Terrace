@@ -23,11 +23,21 @@ if config.config_file_name and not config.attributes.get("connection"):
 target_metadata = Base.metadata
 
 
+def _render_item(type_, obj, autogen_context):
+    """Write our UTCDateTime columns as plain timezone-aware DateTime in migration files."""
+    from app.db import UTCDateTime
+
+    if type_ == "type" and isinstance(obj, UTCDateTime):
+        return "sa.DateTime(timezone=True)"
+    return False
+
+
 def _configure(connection=None, url=None) -> None:
     context.configure(
         connection=connection,
         url=url,
         target_metadata=target_metadata,
+        render_item=_render_item,
         render_as_batch=True,  # lets SQLite alter tables (it can't ALTER COLUMN natively)
         compare_type=True,
         literal_binds=url is not None,

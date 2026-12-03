@@ -5,6 +5,7 @@ goals and cards. Team and player names are fictional on purpose.
 """
 
 import random
+from datetime import date, datetime, time, timedelta, timezone
 
 from ..schemas import MatchEvent, MatchSnapshot
 
@@ -14,6 +15,18 @@ _FIXTURES = [
     ("m-1003", "La Liga", "Costa Azul", "Real Sierra", ["Navarro", "Ibáñez"], ["Ferrer", "Montoya"], 70),
     ("m-1004", "Serie A", "Lago Calcio", "Porto Vecchio", ["Ricci", "Bassi"], ["Conti", "Greco"], 5),
 ]
+_CODES = {"Bundesliga": "BL1", "Premier League": "PL", "La Liga": "PD", "Serie A": "SA", "Ligue 1": "FL1",
+          "Champions League": "CL"}
+# Fictional clubs for upcoming fixtures, per competition.
+_CLUBS = {
+    "PL": ["Harbour City", "Northgate", "Kingsbridge", "Moorfield Town", "Ashdown Athletic", "Riverside FC"],
+    "BL1": ["Rhine Rovers", "Neckar United", "SV Elbtal", "Spree Berlin", "FC Isarau", "Weser 08"],
+    "PD": ["Costa Azul", "Real Sierra", "Atlético Mar", "CD Montaña", "Sporting Río", "UD Valle"],
+    "SA": ["Lago Calcio", "Porto Vecchio", "AC Collina", "Real Fiume", "US Pianura", "Torre FC"],
+    "FL1": ["Olympique Rivière", "AS Montagne", "Stade Côte", "FC Plaine"],
+    "CL": ["Harbour City", "Rhine Rovers", "Costa Azul", "Lago Calcio", "Olympique Rivière", "Real Sierra"],
+}
+_NAMES = {v: k for k, v in _CODES.items()}
 
 
 class MockProvider:
@@ -34,6 +47,7 @@ class MockProvider:
     def _kickoff(mid: str, league: str, home: str, away: str) -> MatchSnapshot:
         return MatchSnapshot(
             id=mid, league=league, home=home, away=away, status="LIVE", minute=0,
+            competition_code=_CODES.get(league), kickoff=datetime.now(timezone.utc),
             stats={"possession": [50, 50], "xg": [0.0, 0.0], "shots": [0, 0],
                    "shots_on_target": [0, 0], "corners": [0, 0]},
         )
@@ -48,6 +62,8 @@ class MockProvider:
                 self._state[m.id] = self._kickoff(m.id, m.league, m.home, m.away)
             return
         m.minute += 1
+        if m.kickoff:  # keep the kickoff time consistent with the simulated clock
+            m.kickoff = datetime.now(timezone.utc) - timedelta(minutes=m.minute + (15 if m.minute > 45 else 0))
         if m.minute >= 90:
             m.status, m.minute = "FT", 90
             return
@@ -83,6 +99,34 @@ class MockProvider:
         for m in list(self._state.values()):
             self._advance(m)
         return [m.model_copy(deep=True) for m in self._state.values()]
+
+    async def fixtures(self, days_ahead: int) -> list[MatchSnapshot]:
+        """A deterministic schedule of fictional fixtures: yesterday's results plus the next days."""
+        rng = random.Random(11)
+        today = date.today()
+        slots = [time(12, 30), time(15, 0), time(17, 30), time(20, 0)]
+        out: list[MatchSnapshot] = []
+        n = 0
+        for day in range(-1, min(days_ahead, 10) + 1):
+            for code, clubs in _CLUBS.items():
+                if code == "CL" and (today + timedelta(days=day)).weekday() not in (1, 2):
+                    continue  # European nights: Tuesday and Wednesday
+                if code != "CL" and (today + timedelta(days=day)).weekday() not in (4, 5, 6):
+                    continue  # league games at the weekend
+                pairs = clubs[:]
+                rng.shuffle(pairs)
+                for i in range(0, len(pairs) - 1, 2):
+                    n += 1
+                    ko = datetime.combine(today + timedelta(days=day), slots[(i // 2) % len(slots)], tzinfo=timezone.utc)
+                    finished = ko < datetime.now(timezone.utc) - timedelta(hours=2)
+                    out.append(MatchSnapshot(
+                        id=f"fx-{code}-{ko:%Y%m%d}-{i}", league=_NAMES[code], competition_code=code,
+                        matchday=14 + max(day, 0) // 7, home=pairs[i], away=pairs[i + 1], kickoff=ko,
+                        status="FT" if finished else "NS",
+                        home_score=rng.randint(0, 3) if finished else 0, away_score=rng.randint(0, 2) if finished else 0,
+                        minute=90 if finished else 0,
+                    ))
+        return out
 
     async def match_detail(self, match_id: str) -> MatchSnapshot | None:
         m = self._state.get(match_id)

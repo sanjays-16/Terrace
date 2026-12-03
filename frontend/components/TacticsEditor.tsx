@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api";
 import { FORMATIONS, applyFormation, boardForEdit, boardForSave, emptyBoard } from "@/lib/formations";
-import type { Board } from "@/lib/types";
+import type { Board, Match } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { TacticsPitch, type Tool } from "./TacticsPitch";
 
@@ -26,7 +26,10 @@ export function TacticsEditor() {
   const locale = useLocale();
   const router = useRouter();
   const { user, loading } = useAuth();
-  const fromId = useSearchParams().get("from");
+  const params = useSearchParams();
+  const fromId = params.get("from");
+  const matchParam = params.get("match");
+  const [forMatch, setForMatch] = useState<Match | null>(null);
 
   const [board, setBoard] = useState<Board>(() => emptyBoard());
   const [history, setHistory] = useState<Board[]>([]);
@@ -40,6 +43,16 @@ export function TacticsEditor() {
 
   const restored = useRef(false);
 
+  // "Draw your lineup" from a match room: link the board to that match.
+  useEffect(() => {
+    if (!matchParam) return;
+    api.match(matchParam).then((m) => {
+      setForMatch(m);
+      setTitle((cur) => cur || t("matchPlanTitle", { home: m.home, away: m.away }).slice(0, 140));
+      setBoard((b) => ({ ...b, show_away: true }));
+    }).catch(() => undefined);
+  }, [matchParam, t]);
+
   // Coming back from the login page: restore the board drawn before logging in.
   useEffect(() => {
     try {
@@ -52,6 +65,7 @@ export function TacticsEditor() {
       setTitle(d.title ?? "");
       setDescription(d.description ?? "");
       setParent(d.parent ?? null);
+      setForMatch(d.forMatch ?? null);
     } catch {
       /* storage unavailable or old draft: start fresh */
     }
@@ -89,17 +103,18 @@ export function TacticsEditor() {
     e.preventDefault();
     if (!user) {
       try {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ board, title, description, parent }));
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ board, title, description, parent, forMatch }));
       } catch {
         /* the drawing is lost if storage is blocked, but login still works */
       }
-      return router.push({ pathname: "/login", query: { next: "/tactics/new" } });
+      return router.push({ pathname: "/login", query: { next: forMatch ? `/tactics/new?match=${forMatch.id}` : "/tactics/new" } });
     }
     setSaving(true);
     setError(null);
     try {
       const saved = await api.createTactic({
         title: title.trim(), description: description.trim(), lang: locale, board: boardForSave(board), parent_id: parent?.id ?? null,
+        match_id: forMatch?.id ?? null,
       });
       router.push(`/tactics/${saved.id}`);
     } catch (err) {
@@ -114,6 +129,12 @@ export function TacticsEditor() {
         <div className="flex flex-col gap-1">
           <Link href="/tactics" className="text-sm text-lime hover:text-lime-hi">← {t("allBoards")}</Link>
           <h1 className="font-display text-3xl font-bold md:text-4xl">{t(parent ? "remixHeading" : "newHeading")}</h1>
+          {forMatch && (
+            <Link href={`/match/${forMatch.id}`} className="flex w-max items-center gap-2 rounded-full border border-line-2 px-3 py-1.5 text-sm hover:border-lime">
+              <span className="text-muted">{t("planFor")}</span>
+              <span className="font-semibold">{forMatch.home} – {forMatch.away}</span>
+            </Link>
+          )}
           {parent && (
             <p className="text-sm text-muted">
               {t("remixOf")}{" "}

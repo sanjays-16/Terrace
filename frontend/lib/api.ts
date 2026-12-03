@@ -1,4 +1,4 @@
-import type { AuthProviders, Board, HeadToHead, HistoryLeague, Standings, Comment, Debate, Match, MoodBucket, PhoneStart, PhoneVerify, Tactic, TacticComment, User } from "./types";
+import type { AuthProviders, Board, Community, Competition, Predictions, Post, PostComment, PostKind, PostSort, TopWindow, HeadToHead, HistoryLeague, Standings, Comment, Debate, Match, MoodBucket, PhoneStart, PhoneVerify, Tactic, TacticComment, User } from "./types";
 
 // Browser code talks to the public URL; server components can use an internal one (e.g. in Docker).
 const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -49,13 +49,13 @@ export const api = {
     request<Debate[]>(`/api/debates${league && league !== "All" ? `?league=${encodeURIComponent(league)}` : ""}`),
   vote: (id: number, side: "a" | "b") =>
     request<Debate>(`/api/debates/${id}/vote`, { method: "POST", body: JSON.stringify({ side }) }),
-  tactics: (params: { sort?: "new" | "top"; formation?: string } = {}) => {
+  tactics: (params: { sort?: "new" | "top"; formation?: string; match?: string } = {}) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
     return request<Tactic[]>(`/api/tactics${q ? `?${q}` : ""}`);
   },
   tactic: (id: number | string) => request<Tactic>(`/api/tactics/${id}`),
   tacticRemixes: (id: number | string) => request<Tactic[]>(`/api/tactics/${id}/remixes`),
-  createTactic: (body: { title: string; description: string; lang: string; board: Board; parent_id: number | null }) =>
+  createTactic: (body: { title: string; description: string; lang: string; board: Board; parent_id: number | null; match_id?: string | null }) =>
     request<Tactic>("/api/tactics", { method: "POST", body: JSON.stringify(body) }),
   deleteTactic: (id: number) => request<void>(`/api/tactics/${id}`, { method: "DELETE" }),
   likeTactic: (id: number) => request<Tactic>(`/api/tactics/${id}/like`, { method: "POST" }),
@@ -68,6 +68,38 @@ export const api = {
   historyH2H: (a: string, b: string, limit = 10) =>
     request<HeadToHead>(`/api/history/h2h?${new URLSearchParams({ a, b, limit: String(limit) })}`),
   historyTeams: (q: string) => request<string[]>(`/api/history/teams?${new URLSearchParams({ q })}`),
+  communities: (q?: string) => request<Community[]>(`/api/communities${q ? `?${new URLSearchParams({ q })}` : ""}`),
+  community: (slug: string) => request<Community>(`/api/communities/${encodeURIComponent(slug)}`),
+  createCommunity: (body: { slug: string; name: string; description: string }) =>
+    request<Community>("/api/communities", { method: "POST", body: JSON.stringify(body) }),
+  joinCommunity: (slug: string, join: boolean) =>
+    request<Community>(`/api/communities/${encodeURIComponent(slug)}/join`, { method: join ? "POST" : "DELETE" }),
+  posts: (p: { community?: string; match?: string; feed?: boolean; sort?: PostSort; t?: TopWindow; offset?: number; limit?: number } = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(p).forEach(([k, v]) => v !== undefined && v !== "" && q.set(k, String(v)));
+    return request<Post[]>(`/api/posts?${q}`);
+  },
+  post: (id: number | string) => request<Post>(`/api/posts/${id}`),
+  createPost: (body: {
+    community: string; kind: PostKind; title: string; body: string; lang: string;
+    link_url?: string | null; tactic_id?: number | null; match_id?: string | null;
+  }) => request<Post>("/api/posts", { method: "POST", body: JSON.stringify(body) }),
+  editPost: (id: number, body: string) => request<Post>(`/api/posts/${id}`, { method: "PATCH", body: JSON.stringify({ body }) }),
+  deletePost: (id: number) => request<void>(`/api/posts/${id}`, { method: "DELETE" }),
+  votePost: (id: number, value: -1 | 0 | 1) => request<Post>(`/api/posts/${id}/vote`, { method: "POST", body: JSON.stringify({ value }) }),
+  postComments: (id: number | string, sort: "top" | "new" | "old" = "top") => request<PostComment[]>(`/api/posts/${id}/comments?sort=${sort}`),
+  addPostComment: (id: number, text: string, lang: string, parent_id: number | null = null) =>
+    request<PostComment>(`/api/posts/${id}/comments`, { method: "POST", body: JSON.stringify({ text, lang, parent_id }) }),
+  editComment: (id: number, text: string, lang: string) =>
+    request<PostComment>(`/api/comments/${id}`, { method: "PATCH", body: JSON.stringify({ text, lang }) }),
+  deleteComment: (id: number) => request<void>(`/api/comments/${id}`, { method: "DELETE" }),
+  voteComment: (id: number, value: -1 | 0 | 1) =>
+    request<PostComment>(`/api/comments/${id}/vote`, { method: "POST", body: JSON.stringify({ value }) }),
+  fixtures: (competition?: string) => request<Match[]>(`/api/fixtures${competition ? `?competition=${encodeURIComponent(competition)}` : ""}`),
+  activeCompetitions: () => request<Competition[]>("/api/competitions/active"),
+  predictions: (id: string) => request<Predictions>(`/api/matches/${encodeURIComponent(id)}/predictions`),
+  predict: (id: string, pick: "H" | "D" | "A") =>
+    request<Predictions>(`/api/matches/${encodeURIComponent(id)}/predict`, { method: "POST", body: JSON.stringify({ pick }) }),
   me: () => request<User>("/api/auth/me"),
   login: (login: string, password: string) =>
     request<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ login, password }) }),

@@ -4,11 +4,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import { pct, score } from "@/lib/format";
+import { kickoffLabel, pct, score } from "@/lib/format";
 import type { Comment, HeadToHead, Match, MoodBucket } from "@/lib/types";
 import { useSocket } from "@/lib/useSocket";
 import { useAuth } from "./AuthProvider";
+import { Countdown } from "./Countdown";
 import { HeadToHeadSummary } from "./HeadToHeadSummary";
+import { MatchTalk } from "./MatchTalk";
+import { PredictionCard } from "./PredictionCard";
 import { TranslatableText } from "./TranslatableText";
 
 const STAT_ROWS = [
@@ -27,7 +30,7 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
   const [match, setMatch] = useState(initialMatch);
   const [comments, setComments] = useState(initialComments);
   const [mood, setMood] = useState<MoodBucket[]>([]);
-  const [tab, setTab] = useState<"chat" | "stats">("chat");
+  const [tab, setTab] = useState<"chat" | "stats" | "talk">(initialMatch.status === "NS" ? "talk" : "chat");
   const [autoTranslate, setAutoTranslate] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -69,18 +72,23 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
     }
   };
 
+  const tf = useTranslations("Fixtures");
+  const upcoming = match.status === "NS" || match.status === "PST";
+  const hasStats = Object.keys(match.stats ?? {}).length > 0;
+  const tabs = (["chat", ...(hasStats ? ["stats"] : []), "talk"] as ("chat" | "stats" | "talk")[]);
   const stateLabel =
-    match.status === "LIVE" ? t("live", { minute: match.minute }) : match.status === "HT" ? t("halfTime") : match.status === "FT" ? t("fullTime") : t("notStarted");
+    match.status === "LIVE" ? t("live", { minute: match.minute }) : match.status === "HT" ? t("halfTime") : match.status === "FT" ? t("fullTime")
+      : match.status === "PST" ? tf("postponed") : match.kickoff ? kickoffLabel(match.kickoff, locale) : t("notStarted");
   const goals = (side: "home" | "away") =>
     match.events.filter((e) => e.type === "goal" && e.team === side).map((e) => `${e.player ?? "?"} ${e.minute}'`).join(" · ");
 
   return (
     <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-5 pt-6 pb-12 md:px-10">
-      <Link href="/" className="flex w-max items-center gap-2 text-sm text-lime hover:text-lime-hi">
+      <Link href="/fixtures" className="flex w-max items-center gap-2 text-sm text-lime hover:text-lime-hi">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
-        {t("back")}
+        {tf("allFixtures")}
       </Link>
 
       <section className="flex animate-rise flex-col gap-5 rounded-[26px] border border-line bg-surface p-6 md:p-8">
@@ -97,15 +105,22 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
             <span className="font-display text-2xl font-bold md:text-[34px]">{match.home}</span>
             <span className="text-[13px] text-muted">{goals("home")}</span>
           </div>
-          <div key={score(match)} className="animate-rise text-center font-display text-5xl font-bold tracking-[4px] text-lime md:text-7xl" aria-live="polite">
-            {score(match)}
-          </div>
+          {upcoming ? (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <span className="font-display text-3xl font-bold text-muted md:text-4xl">{tf("vs")}</span>
+              {match.status === "NS" && match.kickoff && <Countdown to={match.kickoff} />}
+            </div>
+          ) : (
+            <div key={score(match)} className="animate-rise text-center font-display text-5xl font-bold tracking-[4px] text-lime md:text-7xl" aria-live="polite">
+              {score(match)}
+            </div>
+          )}
           <div className="flex flex-col items-end gap-1.5 text-right">
             <span className="font-display text-2xl font-bold md:text-[34px]">{match.away}</span>
             <span className="text-[13px] text-muted">{goals("away")}</span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {hasStats && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {STAT_ROWS.slice(0, 4).map(([key, label]) => {
             const v = match.stats[key];
             return (
@@ -115,13 +130,13 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
               </div>
             );
           })}
-        </div>
+        </div>}
       </section>
 
       <div className="flex flex-wrap items-start gap-6">
         <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <div role="tablist" className="flex flex-wrap items-center gap-2">
-            {(["chat", "stats"] as const).map((k) => (
+            {tabs.map((k) => (
               <button
                 key={k}
                 role="tab"
@@ -131,7 +146,7 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
                   tab === k ? "border-lime bg-lime text-ground" : "border-line-2 text-ink-2 hover:border-lime"
                 }`}
               >
-                {t(k)}
+                {k === "talk" ? tf("matchTalk") : t(k)}
               </button>
             ))}
             {tab === "chat" && (
@@ -205,15 +220,18 @@ export function MatchRoom({ initialMatch, initialComments }: { initialMatch: Mat
                 )
               )}
             </div>
-          ) : (
+          ) : tab === "stats" ? (
             <StatsPanel match={match} />
+          ) : (
+            <MatchTalk match={match} />
           )}
         </section>
 
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-          <WinProbCard match={match} />
-          <MoodCard mood={mood} minute={match.minute} />
-          <MomentsCard match={match} />
+          <PredictionCard match={match} />
+          {!upcoming && <WinProbCard match={match} />}
+          {!upcoming && <MoodCard mood={mood} minute={match.minute} />}
+          {!upcoming && <MomentsCard match={match} />}
           <H2HCard home={match.home} away={match.away} />
         </aside>
       </div>

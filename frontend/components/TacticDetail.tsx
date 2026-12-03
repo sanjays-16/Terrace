@@ -98,6 +98,11 @@ export function TacticDetail({ initial, initialComments }: { initial: Tactic; in
             <h1 className="font-display text-3xl leading-tight font-bold md:text-4xl">
               <TranslatableText text={tactic.title} lang={tactic.lang} />
             </h1>
+            {tactic.match_id && (
+              <Link href={`/match/${tactic.match_id}`} className="w-max rounded-full border border-line-2 px-3 py-1.5 text-sm text-ink-2 hover:border-lime">
+                ⚽ {t("forThisMatch")}
+              </Link>
+            )}
             {tactic.parent_id && tactic.parent_title && (
               <p className="text-sm text-muted">
                 ↳ {t("remixOf")} <Link href={`/tactics/${tactic.parent_id}`} className="font-semibold text-lime">{tactic.parent_title}</Link>

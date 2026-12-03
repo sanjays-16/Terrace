@@ -11,8 +11,8 @@ from .config import DEV_JWT_SECRET, Settings, get_settings
 from .db import Database
 from .providers import make_provider
 from .realtime import make_broadcaster
-from .routers import auth, debates, history, matches, tactics, translate
-from .seed import seed
+from .routers import auth, debates, forum, history, matches, tactics, translate
+from .seed import seed, seed_communities
 from .services import ingestion
 from .services.sms import make_sms_sender
 from .services.translation import make_translator
@@ -37,19 +37,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.auto_migrate:
             await app.state.db.migrate()
         await seed(app.state.db.sessionmaker)
+        await seed_communities(app.state.db.sessionmaker)
 
         # Fill the DB once before serving so the first page load isn't empty.
         with contextlib.suppress(Exception):
             await ingestion.poll_once(app.state.provider, app.state.db.sessionmaker, app.state.bus)
 
-        task = None
+        tasks: list[asyncio.Task] = []
         if settings.ingestion_enabled:
-            task = asyncio.create_task(ingestion.run_forever(
-                app.state.provider, app.state.db.sessionmaker, app.state.bus, settings.poll_seconds))
+            provider, sm, bus = app.state.provider, app.state.db.sessionmaker, app.state.bus
+            interval = max(settings.poll_seconds, getattr(provider, "min_poll_seconds", 0))
+            tasks.append(asyncio.create_task(ingestion.run_forever(provider, sm, bus, interval)))
+            tasks.append(asyncio.create_task(ingestion.run_fixtures_forever(
+                provider, sm, bus, settings.fixture_days, settings.fixture_sync_minutes)))
         try:
             yield
         finally:
-            if task:
+            for task in tasks:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
@@ -77,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(debates.router)
     app.include_router(tactics.router)
     app.include_router(history.router)
+    app.include_router(forum.router)
     app.include_router(translate.router)
     return app
 

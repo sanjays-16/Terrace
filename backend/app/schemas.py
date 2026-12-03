@@ -21,7 +21,9 @@ class MatchSnapshot(BaseModel):
     away: str
     home_score: int = 0
     away_score: int = 0
-    status: Literal["NS", "LIVE", "HT", "FT"] = "NS"
+    competition_code: str | None = None
+    matchday: int | None = None
+    status: Literal["NS", "LIVE", "HT", "FT", "PST"] = "NS"
     minute: int = 0
     kickoff: datetime | None = None
     stats: dict[str, list[float]] = Field(default_factory=dict)
@@ -43,6 +45,8 @@ class MatchOut(BaseModel):
     away: str
     home_score: int
     away_score: int
+    competition_code: str | None = None
+    matchday: int | None = None
     status: str
     minute: int
     kickoff: datetime | None = None
@@ -229,6 +233,7 @@ class TacticIn(BaseModel):
     lang: str = Field(default="en", max_length=8)
     board: Board
     parent_id: int | None = None
+    match_id: str | None = Field(default=None, max_length=64)
 
 
 class TacticOut(BaseModel):
@@ -243,6 +248,7 @@ class TacticOut(BaseModel):
     board: Board
     parent_id: int | None
     parent_title: str | None = None
+    match_id: str | None = None
     likes: int
     comments: int = 0
     remixes: int = 0
@@ -264,3 +270,128 @@ class TacticCommentOut(BaseModel):
     text: str
     lang: str
     created_at: datetime
+
+
+# ---- Forum -----------------------------------------------------------------
+
+class CommunityIn(BaseModel):
+    slug: str = Field(min_length=3, max_length=24, pattern=r"^[a-z0-9_]+$")
+    name: str = Field(min_length=3, max_length=60)
+    description: str = Field(default="", max_length=300)
+
+
+class CommunityOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    slug: str
+    name: str
+    description: str
+    kind: str
+    color: str
+    member_count: int
+    post_count: int
+    joined: bool = False
+
+
+class PostIn(BaseModel):
+    community: str = Field(min_length=3, max_length=24)
+    kind: Literal["text", "link", "tactic", "match"] = "text"
+    title: str = Field(min_length=3, max_length=300)
+    body: str = Field(default="", max_length=20000)
+    link_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://\S+$")
+    tactic_id: int | None = None
+    match_id: str | None = Field(default=None, max_length=64)
+    lang: str = Field(default="en", max_length=8)
+
+    @model_validator(mode="after")
+    def _kind_fields(self) -> "PostIn":
+        need = {"link": self.link_url, "tactic": self.tactic_id, "match": self.match_id}
+        if self.kind in need and not need[self.kind]:
+            raise ValueError(f"A {self.kind} post needs its {self.kind}")
+        return self
+
+
+class PostEdit(BaseModel):
+    body: str = Field(max_length=20000)
+
+
+class EmbeddedMatch(BaseModel):
+    id: str
+    league: str
+    home: str
+    away: str
+    home_score: int
+    away_score: int
+    status: str
+    minute: int
+
+
+class PostOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    community: str = ""
+    community_name: str = ""
+    community_color: str = "#c8f03c"
+    author: str
+    kind: str
+    title: str
+    body: str
+    link_url: str | None
+    tactic_id: int | None
+    match_id: str | None
+    lang: str
+    score: int
+    comment_count: int
+    deleted: bool
+    created_at: datetime
+    edited_at: datetime | None
+    my_vote: int = 0
+    tactic: "TacticOut | None" = None
+    match: EmbeddedMatch | None = None
+
+
+class VoteValueIn(BaseModel):
+    value: Literal[-1, 0, 1]
+
+
+class PostCommentIn(BaseModel):
+    text: str = Field(min_length=1, max_length=10000)
+    parent_id: int | None = None
+    lang: str = Field(default="en", max_length=8)
+
+
+class PostCommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    post_id: int
+    parent_id: int | None
+    author: str
+    text: str
+    lang: str
+    score: int
+    deleted: bool
+    created_at: datetime
+    edited_at: datetime | None
+    my_vote: int = 0
+
+
+class PredictionIn(BaseModel):
+    pick: Literal["H", "D", "A"]
+
+
+class PredictionsOut(BaseModel):
+    home: int
+    draw: int
+    away: int
+    total: int
+    mine: Literal["H", "D", "A"] | None = None
+    open: bool
+
+
+class CompetitionOut(BaseModel):
+    code: str
+    name: str
+    matches: int

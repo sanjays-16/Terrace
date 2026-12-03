@@ -12,6 +12,10 @@ class DataProvider(Protocol):
         """Cheap call: all live matches with score, minute and status."""
         ...
 
+    async def fixtures(self, days_ahead: int) -> list[MatchSnapshot]:
+        """Scheduled (and recently finished) matches for the next days."""
+        ...
+
     async def match_detail(self, match_id: str) -> MatchSnapshot | None:
         """More expensive call: stats and events for one match."""
         ...

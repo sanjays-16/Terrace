@@ -74,6 +74,11 @@ class ApiFootballProvider:
     async def live_matches(self) -> list[MatchSnapshot]:
         return [self._base(i) for i in await self._get("/fixtures", live="all")]
 
+    async def fixtures(self, days_ahead: int) -> list[MatchSnapshot]:
+        # Not wired up yet: this app loads fixtures from football-data.org
+        # (DATA_PROVIDER=football_data_org). Add /fixtures?league=&season=&from=&to= here if needed.
+        return []
+
     async def match_detail(self, match_id: str) -> MatchSnapshot | None:
         raw_id = match_id.removeprefix("af-")
         items = await self._get("/fixtures", id=raw_id)

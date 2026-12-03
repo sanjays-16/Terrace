@@ -15,8 +15,11 @@ export type Match = {
   away: string;
   home_score: number;
   away_score: number;
-  status: "NS" | "LIVE" | "HT" | "FT";
+  status: "NS" | "LIVE" | "HT" | "FT" | "PST";
   minute: number;
+  kickoff: string | null;
+  competition_code: string | null;
+  matchday: number | null;
   stats: Partial<Record<"possession" | "xg" | "shots" | "shots_on_target" | "corners", [number, number]>>;
   events: MatchEvent[];
   win_prob: Partial<WinProb>;
@@ -88,6 +91,7 @@ export type Tactic = {
   board: Board;
   parent_id: number | null;
   parent_title: string | null;
+  match_id: string | null;
   likes: number;
   comments: number;
   remixes: number;
@@ -108,3 +112,25 @@ export type HeadToHead = {
   team_a: string; team_b: string; played: number; a_wins: number; draws: number; b_wins: number;
   a_goals: number; b_goals: number; first: string | null; recent: HistoryMatch[];
 };
+
+export type Community = {
+  id: number; slug: string; name: string; description: string; kind: "league" | "club" | "topic";
+  color: string; member_count: number; post_count: number; joined: boolean;
+};
+export type EmbeddedMatch = { id: string; league: string; home: string; away: string; home_score: number; away_score: number; status: string; minute: number };
+export type PostKind = "text" | "link" | "tactic" | "match";
+export type Post = {
+  id: number; community: string; community_name: string; community_color: string; author: string; kind: PostKind;
+  title: string; body: string; link_url: string | null; tactic_id: number | null; match_id: string | null; lang: string;
+  score: number; comment_count: number; deleted: boolean; created_at: string; edited_at: string | null; my_vote: -1 | 0 | 1;
+  tactic: Tactic | null; match: EmbeddedMatch | null;
+};
+export type PostComment = {
+  id: number; post_id: number; parent_id: number | null; author: string; text: string; lang: string; score: number;
+  deleted: boolean; created_at: string; edited_at: string | null; my_vote: -1 | 0 | 1;
+};
+export type PostSort = "hot" | "new" | "top";
+export type TopWindow = "day" | "week" | "month" | "year" | "all";
+
+export type Predictions = { home: number; draw: number; away: number; total: number; mine: "H" | "D" | "A" | null; open: boolean };
+export type Competition = { code: string; name: string; matches: number };

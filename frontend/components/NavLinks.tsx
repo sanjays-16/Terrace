@@ -8,10 +8,10 @@ export function NavLinks() {
   const pathname = usePathname();
   const items = [
     { href: "/", label: t("feed"), active: pathname === "/" },
+    { href: "/fixtures", label: t("matches"), active: pathname.startsWith("/fixtures") || pathname.startsWith("/match") },
+    { href: "/c", label: t("communities"), active: pathname.startsWith("/c") || pathname.startsWith("/p/") || pathname === "/submit" },
     { href: "/tactics", label: t("tactics"), active: pathname.startsWith("/tactics") },
     { href: "/history", label: t("history"), active: pathname.startsWith("/history") },
-    { href: "/#live", label: t("liveRooms"), active: pathname.startsWith("/match") },
-    { href: "/#arena", label: t("arena"), active: false },
   ];
   return (
     <nav aria-label="Main" className="flex flex-wrap gap-1.5">

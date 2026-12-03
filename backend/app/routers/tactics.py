@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..deps import get_db
-from ..models import Tactic, TacticComment, TacticLike, User
+from ..models import Match, Tactic, TacticComment, TacticLike, User
 from ..schemas import TacticCommentIn, TacticCommentOut, TacticIn, TacticOut
 from ..security import current_user, current_user_optional
 
@@ -39,11 +39,13 @@ async def _hydrate(db: AsyncSession, rows: list[Tactic], user: User | None) -> l
 
 
 @router.get("", response_model=list[TacticOut])
-async def list_tactics(sort: Literal["new", "top"] = "new", formation: str | None = None, limit: int = 30,
+async def list_tactics(sort: Literal["new", "top"] = "new", formation: str | None = None, match: str | None = None, limit: int = 30,
                        db: AsyncSession = Depends(get_db), user: User | None = Depends(current_user_optional)):
     q = select(Tactic)
     if formation:
         q = q.where(Tactic.formation == formation)
+    if match:
+        q = q.where(Tactic.match_id == match)
     q = q.order_by(Tactic.likes.desc(), Tactic.created_at.desc()) if sort == "top" else q.order_by(Tactic.created_at.desc())
     rows = list(await db.scalars(q.limit(max(1, min(limit, 60)))))
     return await _hydrate(db, rows, user)
@@ -67,9 +69,11 @@ async def list_remixes(tactic_id: int, db: AsyncSession = Depends(get_db), user:
 async def create_tactic(body: TacticIn, db: AsyncSession = Depends(get_db), user: User = Depends(current_user)):
     if body.parent_id is not None and not await db.get(Tactic, body.parent_id):
         raise HTTPException(422, "The board you remixed no longer exists")
+    if body.match_id is not None and not await db.get(Match, body.match_id):
+        raise HTTPException(422, "That match doesn't exist")
     row = Tactic(user_id=user.id, author=user.username, title=body.title.strip(), description=body.description.strip(),
                  lang=body.lang, formation=body.board.home_formation, board=body.board.model_dump(),
-                 parent_id=body.parent_id)
+                 parent_id=body.parent_id, match_id=body.match_id)
     db.add(row)
     await db.commit()
     await db.refresh(row)

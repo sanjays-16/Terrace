@@ -59,9 +59,9 @@ export function DebateFeed({ initial }: { initial: Debate[] }) {
   };
 
   return (
-    <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+    <section className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-3xl font-bold">{t("hotDebates")}</h2>
+        <h2 className="sr-only">{t("hotDebates")}</h2>
         <div role="group" aria-label={t("filterLeague")} className="flex flex-wrap gap-2">
           {LEAGUES.map((l) => (
             <button

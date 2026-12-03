@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { DebateFeed } from "@/components/DebateFeed";
+import { UpcomingStrip } from "@/components/FixturesPage";
+import { HomeTabs } from "@/components/HomeTabs";
 import { LiveBoard } from "@/components/LiveBoard";
 import { Link } from "@/i18n/navigation";
 import { api, safe } from "@/lib/api";
@@ -10,13 +11,15 @@ export const dynamic = "force-dynamic";
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [live, debates] = await Promise.all([safe(api.liveMatches(), []), safe(api.debates(), [])]);
+  const [live, debates, fixtures] = await Promise.all([safe(api.liveMatches(), []), safe(api.debates(), []), safe(api.fixtures(), [])]);
+  const upcoming = fixtures.filter((m) => m.status === "NS").slice(0, 8);
 
   return (
     <main className="pb-16">
       <LiveBoard initial={live} />
+      <UpcomingStrip matches={upcoming} />
       <div className="mx-auto mt-11 flex w-full max-w-[1320px] flex-wrap items-start gap-8 px-5 md:px-10">
-        <DebateFeed initial={debates} />
+        <HomeTabs debates={debates} />
         <Aside />
       </div>
     </main>

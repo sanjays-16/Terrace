@@ -1,15 +1,17 @@
 import asyncio
 import contextlib
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..deps import get_bus, get_db
-from ..models import Comment, Match, User
+from ..models import Comment, Match, MatchPrediction, User
 from ..realtime import Broadcaster
-from ..schemas import CommentIn, CommentOut, MatchOut, MoodBucket
-from ..security import current_user
+from ..schemas import CommentIn, CommentOut, CompetitionOut, MatchOut, MoodBucket, PredictionIn, PredictionsOut
+from ..security import current_user, current_user_optional
 from ..services import sentiment, statbot
 from ..services.ingestion import LIVE_CHANNEL, match_channel
 
@@ -26,6 +28,73 @@ async def live_matches(db: AsyncSession = Depends(get_db)):
 async def all_matches(db: AsyncSession = Depends(get_db)):
     rows = await db.scalars(select(Match).order_by(Match.updated_at.desc()).limit(50))
     return list(rows)
+
+
+@router.get("/api/fixtures", response_model=list[MatchOut])
+async def fixtures(competition: str | None = None, days_back: int = Query(1, ge=0, le=7),
+                   days_ahead: int = Query(10, ge=0, le=30), db: AsyncSession = Depends(get_db)):
+    """Recent results, live games and upcoming fixtures, in kickoff order."""
+    now = datetime.now(timezone.utc)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_back)  # from the start of that day
+    q = select(Match).where(or_(
+        Match.status.in_(["LIVE", "HT"]),
+        Match.kickoff.between(start, now + timedelta(days=days_ahead)),
+    ))
+    if competition:
+        q = q.where(Match.competition_code == competition)
+    return list(await db.scalars(q.order_by(Match.kickoff).limit(400)))
+
+
+@router.get("/api/competitions/active", response_model=list[CompetitionOut])
+async def active_competitions(db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(Match.competition_code, func.min(Match.league), func.count())
+                             .where(Match.competition_code.is_not(None)).group_by(Match.competition_code))).all()
+    order = ["PL", "CL", "BL1", "PD", "SA", "FL1", "DED", "PPL", "ELC", "BSA", "WC", "EC"]
+    out = [CompetitionOut(code=c, name=n, matches=k) for c, n, k in rows]
+    return sorted(out, key=lambda c: order.index(c.code) if c.code in order else 99)
+
+
+def _predictions_open(m: Match) -> bool:
+    return m.status == "NS" and (m.kickoff is None or m.kickoff > datetime.now(timezone.utc))
+
+
+async def _prediction_counts(db: AsyncSession, m: Match, user: User | None) -> PredictionsOut:
+    counts = dict((await db.execute(select(MatchPrediction.pick, func.count()).where(MatchPrediction.match_id == m.id)
+                                    .group_by(MatchPrediction.pick))).all())
+    mine = None
+    if user:
+        mine = await db.scalar(select(MatchPrediction.pick).where(MatchPrediction.match_id == m.id,
+                                                                 MatchPrediction.user_id == user.id))
+    h, d, a = counts.get("H", 0), counts.get("D", 0), counts.get("A", 0)
+    return PredictionsOut(home=h, draw=d, away=a, total=h + d + a, mine=mine, open=_predictions_open(m))
+
+
+@router.get("/api/matches/{match_id}/predictions", response_model=PredictionsOut)
+async def get_predictions(match_id: str, db: AsyncSession = Depends(get_db), user: User | None = Depends(current_user_optional)):
+    m = await db.get(Match, match_id)
+    if not m:
+        raise HTTPException(404, "Match not found")
+    return await _prediction_counts(db, m, user)
+
+
+@router.post("/api/matches/{match_id}/predict", response_model=PredictionsOut)
+async def predict(match_id: str, body: PredictionIn, db: AsyncSession = Depends(get_db), user: User = Depends(current_user)):
+    """Pick home / draw / away. You can change your mind until kickoff."""
+    m = await db.get(Match, match_id)
+    if not m:
+        raise HTTPException(404, "Match not found")
+    if not _predictions_open(m):
+        raise HTTPException(409, "Predictions close at kickoff")
+    row = await db.scalar(select(MatchPrediction).where(MatchPrediction.match_id == match_id, MatchPrediction.user_id == user.id))
+    if row:
+        row.pick = body.pick
+    else:
+        db.add(MatchPrediction(user_id=user.id, match_id=match_id, pick=body.pick))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+    return await _prediction_counts(db, m, user)
 
 
 @router.get("/api/matches/{match_id}", response_model=MatchOut)

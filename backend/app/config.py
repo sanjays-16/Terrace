@@ -21,8 +21,13 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # Live data
-    data_provider: Literal["mock", "api_football"] = "mock"
+    data_provider: Literal["mock", "api_football", "football_data_org"] = "mock"
     api_football_key: str | None = None
+    # football-data.org (free key: https://www.football-data.org/client/register). Free tier: 10 calls/min, scores delayed.
+    football_data_org_key: str | None = None
+    competitions: list[str] = ["PL", "CL", "BL1", "PD", "SA", "FL1"]  # football-data.org codes
+    fixture_days: int = 10  # how far ahead to load fixtures
+    fixture_sync_minutes: float = 30.0
     api_football_base_url: str = "https://v3.football.api-sports.io"
     poll_seconds: float = 15.0
     ingestion_enabled: bool = True
